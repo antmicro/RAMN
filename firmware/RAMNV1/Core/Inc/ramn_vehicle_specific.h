@@ -174,7 +174,8 @@
 #define DID_CONTROL_LIGHTS         0x1BB
 
 // Warning message, displayed on ECUA's screen (see ramn_screen_warning.c).
-// Payload: byte 0 is the warning state (0x00 = no warning, any other value = warning).
+// Payload: byte 0 is the warning state (0x00 = no warning, 0x01 = dark warning screen,
+// 0x02 = light warning screen; any other non-zero value displays the dark warning screen).
 #define DID_WARNING                0x400
 
 // This section defines which CAN ID an ECU is configured to receive.

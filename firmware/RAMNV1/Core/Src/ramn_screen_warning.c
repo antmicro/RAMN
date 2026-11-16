@@ -20,23 +20,15 @@
 
 #include "ramn_screen_warning_image.h"
 
-#define WARNING_BACKGROUND      COLOR_RED
-#define WARNING_FOREGROUND      COLOR_WHITE
+#define WARNING_STATE_NONE      0U
+#define WARNING_STATE_DARK      1U
+#define WARNING_STATE_LIGHT     2U
+// Rows per SPI transfer. Must be a factor of 240.
+#define WARNING_IMAGE_BLOCK_ROWS 30U
 
-#define WARNING_LINE1           "COLLISION"
-#define WARNING_LINE2           "IMMINENT"
-
-#define WARNING_BORDER_WIDTH    4
-#define WARNING_TRIANGLE_X      ((LCD_WIDTH - RAMN_WARNING_TRIANGLE_WIDTH) / 2)
-#define WARNING_TRIANGLE_Y      32
-#define STRLEN(s)               (sizeof(s) - 1)
-// Strings are centred using the font width (11 pixels per character in Font16).
-#define WARNING_LINE1_X         ((LCD_WIDTH - (STRLEN(WARNING_LINE1) * 11)) / 2)
-#define WARNING_LINE1_Y         (WARNING_TRIANGLE_Y + RAMN_WARNING_TRIANGLE_HEIGHT + 16)
-#define WARNING_LINE2_X         ((LCD_WIDTH - (STRLEN(WARNING_LINE2) * 11)) / 2)
-#define WARNING_LINE2_Y         (WARNING_LINE1_Y + 20)
-
-static volatile RAMN_Bool_t warningActive = False;
+static volatile uint8_t warningState = WARNING_STATE_NONE;
+static uint8_t drawnWarningState = WARNING_STATE_NONE;
+__attribute__ ((section (".buffers"))) static uint16_t warningImageBlock[RAMN_WARNING_IMAGE_WIDTH * WARNING_IMAGE_BLOCK_ROWS];
 
 void RAMN_SCREENWARNING_ProcessRxCANMessage(const FDCAN_RxHeaderTypeDef* pHeader, const uint8_t* data, uint32_t tick)
 {
@@ -47,27 +39,108 @@ void RAMN_SCREENWARNING_ProcessRxCANMessage(const FDCAN_RxHeaderTypeDef* pHeader
 	if (pHeader->Identifier != DID_WARNING) return;
 	if (pHeader->DataLength < 1U) return;
 
-	warningActive = !!data[0];
+	switch (data[0])
+	{
+	case 0U:
+		warningState = WARNING_STATE_NONE;
+		break;
+	case 1U:
+	default: /* Any other non-zero value also displays the dark warning screen. */
+		warningState = WARNING_STATE_DARK;
+		break;
+	case 2U:
+		warningState = WARNING_STATE_LIGHT;
+		break;
+	}
 }
 
 RAMN_Bool_t RAMN_SCREENWARNING_IsActive()
 {
-	return warningActive;
+	return warningState != WARNING_STATE_NONE;
+}
+
+static void RAMN_SCREENWARNING_DrawImage(const WarningImage_t* image)
+{
+	uint16_t x = 0U;
+	uint16_t y = 0U;
+	uint16_t blockY = 0U;
+	uint32_t index = 0U;
+
+	while ((index + 2U < image->size) && (y < RAMN_WARNING_IMAGE_HEIGHT))
+	{
+		uint8_t count = image->data[index++];
+		uint16_t color = (uint16_t)image->data[index] | ((uint16_t)image->data[index + 1U] << 8U);
+		index += 2U;
+
+		for (uint8_t i = 0U; (i < count) && (y < RAMN_WARNING_IMAGE_HEIGHT); i++)
+		{
+			warningImageBlock[(blockY * RAMN_WARNING_IMAGE_WIDTH) + x] = color;
+
+			if (++x == RAMN_WARNING_IMAGE_WIDTH)
+			{
+				x = 0U;
+				blockY++;
+
+				if (blockY == WARNING_IMAGE_BLOCK_ROWS)
+				{
+					RAMN_SPI_DrawImage(0U, y, RAMN_WARNING_IMAGE_WIDTH, blockY, (const uint8_t*)warningImageBlock);
+					y += blockY;
+					blockY = 0U;
+				}
+			}
+		}
+	}
+
+	if (blockY > 0U)
+	{
+		RAMN_SPI_DrawImage(0U, y, RAMN_WARNING_IMAGE_WIDTH, blockY, (const uint8_t*)warningImageBlock);
+	}
+}
+
+static void RAMN_SCREENWARNING_DrawState(uint8_t state)
+{
+	const WarningImage_t* image;
+	uint16_t background;
+
+	if (state == WARNING_STATE_DARK)
+	{
+		image = &WarningImageDark;
+		background = COLOR_BLACK;
+	}
+	else if (state == WARNING_STATE_LIGHT)
+	{
+		image = &WarningImageLight;
+		background = COLOR_WHITE;
+	}
+	else
+	{
+		return;
+	}
+
+	// Fill the background first, then draw the image in blocks so that only the actual
+	// warning content appears progressively.
+	RAMN_SPI_DrawRectangle(0U, 0U, RAMN_WARNING_IMAGE_WIDTH, RAMN_WARNING_IMAGE_HEIGHT, background);
+	RAMN_SCREENWARNING_DrawImage(image);
 }
 
 static void SCREENWARNING_Init()
 {
-	RAMN_SPI_DrawRectangle(0, 0, LCD_WIDTH, LCD_HEIGHT, WARNING_BACKGROUND);
-	RAMN_SPI_DrawContour(0, 0, LCD_WIDTH, LCD_HEIGHT, WARNING_BORDER_WIDTH, WARNING_FOREGROUND);
-
-	RAMN_SPI_DrawImage(WARNING_TRIANGLE_X, WARNING_TRIANGLE_Y, RAMN_WARNING_TRIANGLE_WIDTH, RAMN_WARNING_TRIANGLE_HEIGHT, WarningTriangle);
-	RAMN_SPI_DrawString(WARNING_LINE1_X, WARNING_LINE1_Y, WARNING_FOREGROUND, WARNING_BACKGROUND, WARNING_LINE1);
-	RAMN_SPI_DrawString(WARNING_LINE2_X, WARNING_LINE2_Y, WARNING_FOREGROUND, WARNING_BACKGROUND, WARNING_LINE2);
+	drawnWarningState = warningState;
+	RAMN_SCREENWARNING_DrawState(drawnWarningState);
 }
 
 static void SCREENWARNING_Update(uint32_t tick)
 {
+	uint8_t state = warningState;
+
 	(void)tick;
+
+	// Redraw if the warning type changed while the warning screen was active.
+	if (state != drawnWarningState)
+	{
+		drawnWarningState = state;
+		RAMN_SCREENWARNING_DrawState(state);
+	}
 }
 
 RAMNScreen_t ScreenWarning = {

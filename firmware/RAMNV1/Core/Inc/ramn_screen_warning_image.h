@@ -1,16 +1,15 @@
 /*
- * Image source: https://commons.wikimedia.org/wiki/File:ISO_7010_W001.svg
- * Scaled to 128x112 px (largest side: 128) for display.
+ * Full-screen warning images, stored as run-length encoded RGB565 data.
+ *
+ * The images are 240x240 full-screen graphics:
+ *   - warning_alert-dark.png -> WarningImageDark  (DID_WARNING payload 0x01)
+ *   - warning_alert.png      -> WarningImageLight (DID_WARNING payload 0x02)
+ *
+ * Each array is a sequence of runs: [count: uint8][color: uint16 little-endian].
+ * A run repeats the given RGB565 color count times.
  *
  * Regenerate the .c file with:
- *
- *   magick misc/warning_triangle.png -background '#FF0000' -alpha remove -alpha off PNG24:- \
- *     | ffmpeg -v error -y -i - -sws_flags neighbor -pix_fmt rgb565le -f rawvideo /tmp/warning_triangle.rgb565
- *   { echo '// Generated from misc/warning_triangle.png, see ramn_screen_warning_image.h. Do not edit by hand.'; \
- *     echo; echo '#include "ramn_screen_warning_image.h"'; echo; \
- *     xxd -i -n WarningTriangle /tmp/warning_triangle.rgb565 \
- *       | sed -e 's/^unsigned char/const uint8_t/' -e '/_len =/d'; } \
- *     > firmware/RAMNV1/Core/Src/ramn_screen_warning_image.c
+ *   python3 misc/warning_images_to_C.py
  */
 
 #ifndef INC_RAMN_SCREEN_WARNING_IMAGE_H_
@@ -18,9 +17,15 @@
 
 #include <stdint.h>
 
-#define RAMN_WARNING_TRIANGLE_WIDTH  128
-#define RAMN_WARNING_TRIANGLE_HEIGHT 112
+#define RAMN_WARNING_IMAGE_WIDTH  240
+#define RAMN_WARNING_IMAGE_HEIGHT 240
 
-extern const uint8_t WarningTriangle[RAMN_WARNING_TRIANGLE_WIDTH * RAMN_WARNING_TRIANGLE_HEIGHT * 2];
+typedef struct WARNING_IMAGE_STRUCT {
+	const uint8_t* data;
+	uint32_t size;
+} WarningImage_t;
+
+extern const WarningImage_t WarningImageDark;
+extern const WarningImage_t WarningImageLight;
 
 #endif /* INC_RAMN_SCREEN_WARNING_IMAGE_H_ */
