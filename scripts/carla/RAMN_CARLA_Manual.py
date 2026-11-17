@@ -501,12 +501,12 @@ class KeyboardControl(object):
                     world.player.set_light_state(carla.VehicleLightState(self._lights))
             elif isinstance(self._control, carla.WalkerControl):
                 self._parse_walker_keys(pygame.key.get_pressed(), clock.get_time(), world)
-            
+
             self.ramn.update()
             vel = world.player.get_velocity()
-            self.ramn.update_output(self._control.brake,self._control.throttle,self._control.hand_brake,self._control.steer,self._control.gear,self._control.reverse,math.sqrt(vel.x**2 + vel.y**2 + 
+            self.ramn.update_output(self._control.brake,self._control.throttle,self._control.hand_brake,self._control.steer,self._control.gear,self._control.reverse,math.sqrt(vel.x**2 + vel.y**2 +
 vel.z**2),self.ramn.inputs.horn_command)
-           
+
             self._control.brake = self.ramn.inputs.brake_control
             self._control.throttle = self.ramn.inputs.accel_control
             self._control.steer  = self.ramn.inputs.steering_control
@@ -516,7 +516,7 @@ vel.z**2),self.ramn.inputs.horn_command)
             self._control.gear = self.ramn.inputs.shift_control
             self._control.reverse = self.ramn.inputs.reverse
 
-            
+
             world.player.apply_control(self._control)
 
             current_lights = world.player.get_light_state()
@@ -555,7 +555,7 @@ vel.z**2),self.ramn.inputs.horn_command)
                 current_lights |= carla.VehicleLightState.Reverse
             else:
                 current_lights &= ~carla.VehicleLightState.Reverse
-                
+
 
             if self.ramn.inputs.lights & self.ramn.inputs.LED_BATTERY: # Comment this out if preferable
                 current_lights |= carla.VehicleLightState.Interior
@@ -571,7 +571,7 @@ vel.z**2),self.ramn.inputs.horn_command)
 
 
 
-            
+
 
     def _parse_vehicle_keys(self, keys, milliseconds):
         if keys[K_UP] or keys[K_w]:
@@ -669,6 +669,7 @@ class HUD(object):
         max_col = max(1.0, max(collision))
         collision = [x / max_col for x in collision]
         vehicles = world.world.get_actors().filter('vehicle.*')
+        accelerometer = world.imu_sensor.accelerometer
         self._info_text = [
             'Server:  % 16.0f FPS' % self.server_fps,
             'Client:  % 16.0f FPS' % clock.get_fps(),
@@ -679,7 +680,9 @@ class HUD(object):
             '',
             'Speed:   % 15.0f km/h' % (3.6 * math.sqrt(v.x**2 + v.y**2 + v.z**2)),
             u'Compass:% 17.0f\N{DEGREE SIGN} % 2s' % (compass, heading),
-            'Accelero: (%5.1f,%5.1f,%5.1f)' % (world.imu_sensor.accelerometer),
+            # Y axis value is negated to convert the acceleration from a left-handed to a right-handed
+            # coordinate system, to match the coordinate system of the used accelerometer peripheral.
+            'Accelero: (%5.1f,%5.1f,%5.1f)' % (accelerometer[0], -accelerometer[1], accelerometer[2]),
             'Gyroscop: (%5.1f,%5.1f,%5.1f)' % (world.imu_sensor.gyroscope),
             'Location:% 20s' % ('(% 5.1f, % 5.1f)' % (t.location.x, t.location.y)),
             'GNSS:% 24s' % ('(% 2.6f, % 3.6f)' % (world.gnss_sensor.lat, world.gnss_sensor.lon)),
@@ -1201,7 +1204,7 @@ def game_loop(args):
         else:
             ramn = RAMN_Controller_Serial()
             controller = KeyboardControl(world, args.autopilot,ramn)
-            
+
         clock = pygame.time.Clock()
         while True:
             clock.tick_busy_loop(TICKS_PER_SECOND)
