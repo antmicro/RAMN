@@ -18,6 +18,7 @@
 
 #if defined(ENABLE_SCREEN) && defined(ENABLE_WARNING_SCREEN)
 
+#include <string.h>
 #include "ramn_screen_warning_image.h"
 
 #define WARNING_STATE_NONE      0U
@@ -61,66 +62,47 @@ RAMN_Bool_t RAMN_SCREENWARNING_IsActive()
 
 static void RAMN_SCREENWARNING_DrawImage(const WarningImage_t* image)
 {
-	uint16_t x = 0U;
-	uint16_t y = 0U;
-	uint16_t blockY = 0U;
 	uint32_t index = 0U;
+	uint8_t runPixelsLeft = 0U;
+	uint16_t runColor = 0U;
 
-	while ((index + 2U < image->size) && (y < RAMN_WARNING_IMAGE_HEIGHT))
+	for (uint16_t y = 0U; y < RAMN_WARNING_IMAGE_HEIGHT; y += WARNING_IMAGE_BLOCK_ROWS)
 	{
-		uint8_t count = image->data[index++];
-		uint16_t color = (uint16_t)image->data[index] | ((uint16_t)image->data[index + 1U] << 8U);
-		index += 2U;
+		uint16_t rows = RAMN_WARNING_IMAGE_HEIGHT - y;
+		if (rows > WARNING_IMAGE_BLOCK_ROWS) rows = WARNING_IMAGE_BLOCK_ROWS;
+		uint16_t* pixel = warningImageBlock;
+		uint16_t* end = pixel + rows * RAMN_WARNING_IMAGE_WIDTH;
 
-		for (uint8_t i = 0U; (i < count) && (y < RAMN_WARNING_IMAGE_HEIGHT); i++)
+		while (pixel < end)
 		{
-			warningImageBlock[(blockY * RAMN_WARNING_IMAGE_WIDTH) + x] = color;
-
-			if (++x == RAMN_WARNING_IMAGE_WIDTH)
+			if (runPixelsLeft == 0U)
 			{
-				x = 0U;
-				blockY++;
-
-				if (blockY == WARNING_IMAGE_BLOCK_ROWS)
-				{
-					RAMN_SPI_DrawImage(0U, y, RAMN_WARNING_IMAGE_WIDTH, blockY, warningImageBlock);
-					y += blockY;
-					blockY = 0U;
-				}
+				if (index + 2U >= image->size) return;
+				runPixelsLeft = image->data[index];
+				runColor = (uint16_t)image->data[index + 1U] | ((uint16_t)image->data[index + 2U] << 8U);
+				index += 3U;
 			}
-		}
-	}
 
-	if (blockY > 0U)
-	{
-		RAMN_SPI_DrawImage(0U, y, RAMN_WARNING_IMAGE_WIDTH, blockY, warningImageBlock);
+			// A run may continue in the next DMA block (next for loop iteration).
+			uint16_t count = runPixelsLeft < end - pixel ? runPixelsLeft : (uint16_t)(end - pixel);
+			runPixelsLeft -= count;
+			while (count-- > 0U) *pixel++ = runColor;
+		}
+
+		RAMN_SPI_DrawImage(0U, y, RAMN_WARNING_IMAGE_WIDTH, rows, warningImageBlock);
 	}
 }
 
 static void RAMN_SCREENWARNING_DrawState(uint8_t state)
 {
-	const WarningImage_t* image;
-	uint16_t background;
-
 	if (state == WARNING_STATE_DARK)
 	{
-		image = &WarningImageDark;
-		background = COLOR_BLACK;
+		RAMN_SCREENWARNING_DrawImage(&WarningImageDark);
 	}
 	else if (state == WARNING_STATE_LIGHT)
 	{
-		image = &WarningImageLight;
-		background = COLOR_WHITE;
+		RAMN_SCREENWARNING_DrawImage(&WarningImageLight);
 	}
-	else
-	{
-		return;
-	}
-
-	// Fill the background first, then draw the image in blocks so that only the actual
-	// warning content appears progressively.
-	RAMN_SPI_DrawRectangle(0U, 0U, RAMN_WARNING_IMAGE_WIDTH, RAMN_WARNING_IMAGE_HEIGHT, background);
-	RAMN_SCREENWARNING_DrawImage(image);
 }
 
 static void SCREENWARNING_Init()

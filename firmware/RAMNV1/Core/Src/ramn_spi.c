@@ -216,20 +216,31 @@ void RAMN_SPI_DrawContour(uint16_t startx, uint16_t starty, uint16_t endx, uint1
 	RAMN_SPI_DrawRectangle(endx-width,starty,width,endy-starty,color);
 }
 
+static void SPI_SetImageDMAWidth(uint32_t memoryWidth, uint32_t peripheralWidth)
+{
+	DMA_HandleTypeDef* dma = hspi->hdmatx;
+	__HAL_DMA_DISABLE(dma);
+	dma->Init.MemDataAlignment = memoryWidth;
+	dma->Init.PeriphDataAlignment = peripheralWidth;
+	MODIFY_REG(dma->Instance->CCR, DMA_CCR_MSIZE | DMA_CCR_PSIZE, memoryWidth | peripheralWidth);
+}
+
 // Image must be Little-Endian RGB565 format
 void RAMN_SPI_DrawImage(uint16_t x, uint16_t y, uint16_t w, uint16_t h, const uint16_t* image)
 {
-	uint32_t byteLen = 2 * (uint32_t)w * (uint32_t)h;
-	uint32_t index = 0;
+	uint32_t remaining = (uint32_t)w * h;
+	const uint16_t maxPixels = UINT16_MAX / sizeof(*image);
 
 	SPI_SetAddrWindow(x,y,w,h);
-
-	// DMA library only accepts a uint16_t size parameter, so we can only write with 16-bit blocks
-	while (index < byteLen)
+	SPI_SetImageDMAWidth(DMA_MDATAALIGN_HALFWORD, DMA_PDATAALIGN_HALFWORD);
+	while (remaining > 0U)
 	{
-		SPI_WriteData_DMA((const uint8_t*)image + index,((byteLen-index) <= 0xFFFF) ? (uint16_t) (byteLen-index) : 0xFFFF);
-		index+= 0xFFFF;
+		uint16_t pixels = remaining > maxPixels ? maxPixels : (uint16_t)remaining;
+		if (SPI_WriteData_DMA((const uint8_t*)image, (uint16_t)(pixels * sizeof(*image))) != HAL_OK) break;
+		image += pixels;
+		remaining -= pixels;
 	}
+	SPI_SetImageDMAWidth(DMA_MDATAALIGN_BYTE, DMA_PDATAALIGN_BYTE);
 }
 
 // Each char in the font array occupies 16*16 (with data that is always 0). This function draws all the font data (16*16).
