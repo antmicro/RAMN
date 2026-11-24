@@ -1,7 +1,7 @@
 /*
- * Full-screen warning images, stored as run-length encoded RGB565 data.
+ * Warning images, stored as run-length encoded RGB565 data.
  *
- * The images are 240x240 full-screen graphics:
+ * The 240x204 images fill the area above the status bar.
  *   - warning_alert-dark.png -> WarningImageDark  (DID_WARNING payload 0x01)
  *   - warning_alert.png      -> WarningImageLight (DID_WARNING payload 0x02)
  *
@@ -18,7 +18,7 @@
 #include <stdint.h>
 
 #define RAMN_WARNING_IMAGE_WIDTH  240
-#define RAMN_WARNING_IMAGE_HEIGHT 240
+#define RAMN_WARNING_IMAGE_HEIGHT 204
 
 typedef struct WARNING_IMAGE_STRUCT {
 	const uint8_t* data;

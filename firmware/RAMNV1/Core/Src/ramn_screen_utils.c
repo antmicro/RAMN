@@ -29,6 +29,9 @@ volatile ColorTheme_t 	RAMN_SCREENUTILS_COLORTHEME;
 // Currently selected theme
 static uint8_t  themeIndex = 1U;
 
+// The scrolling CAN log uses the whole screen, including the status bar area.
+static RAMN_Bool_t subconsoleVisible = False;
+
 // Previously drawn sensor values
 static uint16_t prevSteer;
 static uint16_t prevAccel;
@@ -164,6 +167,7 @@ void RAMN_SCREENUTILS_NextTheme()
 
 void RAMN_SCREENUTILS_PrepareScrollScreen()
 {
+	subconsoleVisible = False;
 	RAMN_SPI_SetScroll(SCREEN_HEADER_SIZE);
 	RAMN_SPI_DrawRectangle(0,0,LCD_WIDTH,SCROLL_WINDOW_HEIGHT,RAMN_SCREENUTILS_COLORTHEME.BACKGROUND);
 }
@@ -177,9 +181,10 @@ void RAMN_SCREENUTILS_DrawBase()
 
 void RAMN_SCREENUTILS_DrawSubconsoleStatic()
 {
-	RAMN_SPI_DrawRectangle(0, LCD_HEIGHT-36, LCD_WIDTH, 36, RAMN_SCREENUTILS_COLORTHEME.BACKGROUND);
-	RAMN_SPI_DrawContour(0, LCD_HEIGHT-36, LCD_WIDTH, LCD_HEIGHT, 2, RAMN_SCREENUTILS_COLORTHEME.WHITE);
+	RAMN_SPI_DrawRectangle(0, LCD_HEIGHT - SUBCONSOLE_HEIGHT, LCD_WIDTH, SUBCONSOLE_HEIGHT, RAMN_SCREENUTILS_COLORTHEME.BACKGROUND);
+	RAMN_SPI_DrawContour(0, LCD_HEIGHT - SUBCONSOLE_HEIGHT, LCD_WIDTH, LCD_HEIGHT, 2, RAMN_SCREENUTILS_COLORTHEME.WHITE);
 	RAMN_SPI_DrawString(2,CONTROL_WINDOW_Y,RAMN_SCREENUTILS_COLORTHEME.LIGHT,RAMN_SCREENUTILS_COLORTHEME.BACKGROUND,"STEER BRAK ACCL");
+	subconsoleVisible = True;
 
 	// Set values that will force redraw under normal conditions.
 	prevSteer = 0xFFFF;
@@ -194,6 +199,7 @@ void RAMN_SCREENUTILS_DrawSubconsoleStatic()
 void RAMN_SCREENUTILS_DrawSubconsoleUpdate()
 {
 	char cntStr[6] = {0}; // temporary variable to convert sensor values to drawable ASCII
+	if (!subconsoleVisible) RAMN_SCREENUTILS_DrawSubconsoleStatic();
 
 	if (RAMN_DBC_Handle.control_steer != prevSteer)
 	{

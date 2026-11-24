@@ -7,7 +7,7 @@ MISC = Path(__file__).resolve().parent
 ROOT = MISC.parent
 OUTPUT = ROOT / "firmware/RAMNV1/Core/Src/ramn_screen_warning_image.c"
 
-SIZE = (240, 240)
+SIZE = (240, 204)
 
 IMAGES = [
     ("WarningImageDarkData", MISC / "warning_alert-dark.png"),
@@ -18,7 +18,7 @@ IMAGES = [
 def encode(path):
     image = Image.open(path).convert("RGB")
     if image.size != SIZE:
-        raise SystemExit(f"Expected {'x'.join(SIZE)}, got {image.size}")
+        raise SystemExit(f"Expected {path.name} to be {'x'.join(map(str, SIZE))}, got {'x'.join(map(str, image.size))}")
 
     raw = image.tobytes()
     runs = []

@@ -33,8 +33,9 @@
 
 // Width of the lines on screen
 #define CONTOUR_WIDTH 2
-// Y coordinate of where the subconsole starts
-#define CONTROL_WINDOW_Y (LCD_HEIGHT-34)
+// Height of the bottom status bar and Y coordinate of its first line of text
+#define SUBCONSOLE_HEIGHT 36
+#define CONTROL_WINDOW_Y (LCD_HEIGHT - SUBCONSOLE_HEIGHT + CONTOUR_WIDTH)
 
 // Typedef of the structure for screen modules.
 typedef struct RAMNScreen {

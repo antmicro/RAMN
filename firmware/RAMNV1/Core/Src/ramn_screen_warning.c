@@ -24,7 +24,7 @@
 #define WARNING_STATE_NONE      0U
 #define WARNING_STATE_DARK      1U
 #define WARNING_STATE_LIGHT     2U
-// Rows per SPI transfer. Must be a factor of 240.
+// Maximum rows per SPI transfer. The last block may be shorter. Must be a factor of 240.
 #define WARNING_IMAGE_BLOCK_ROWS 30U
 
 static volatile uint8_t warningState = WARNING_STATE_NONE;
@@ -108,6 +108,7 @@ static void RAMN_SCREENWARNING_DrawState(uint8_t state)
 static void SCREENWARNING_Init()
 {
 	drawnWarningState = warningState;
+	RAMN_SCREENUTILS_DrawSubconsoleUpdate();
 	RAMN_SCREENWARNING_DrawState(drawnWarningState);
 }
 
@@ -123,6 +124,8 @@ static void SCREENWARNING_Update(uint32_t tick)
 		drawnWarningState = state;
 		RAMN_SCREENWARNING_DrawState(state);
 	}
+
+	if (RAMN_SCREENUTILS_LoopCounter % 5U == 0U) RAMN_SCREENUTILS_DrawSubconsoleUpdate();
 }
 
 RAMNScreen_t ScreenWarning = {
