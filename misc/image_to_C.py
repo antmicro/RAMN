@@ -21,7 +21,7 @@ result += "const uint8_t image_width = {};\r\n".format(WIDTH)
 
 result += "const uint8_t image_height = {};\r\n".format(HEIGHT)
 
-result += "const uint8_t image"+ "[{}] = ".format(WIDTH*HEIGHT*2) + "{"
+result += "const uint16_t image[{}] = ".format(WIDTH*HEIGHT) + "{"
 for y in range(HEIGHT):
     for x in range(WIDTH):
         r,g,b = image.getpixel((x,y))
@@ -31,8 +31,7 @@ for y in range(HEIGHT):
         B = b >> 3
         rgb565 = (R << 11) | (G << 5) | B
         
-        #result += hex((rgb565 >> 8)&0xFF) + ", " + hex((rgb565)&0xFF) + ", " 
-        result += hex((rgb565)&0xFF) + ", " + hex((rgb565 >> 8)&0xFF) + ", "
+        result += hex(rgb565) + ", "
 result += "};\n"
     
 print(result)

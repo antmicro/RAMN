@@ -625,7 +625,7 @@ void RAMN_CHIP8_Update(uint32_t xLastWakeTime)
 				//redraw if sprite change, and we haven't redrawn previously
 				if (redraw_needed && (wrapping == 0U))
 				{
-					RAMN_SPI_DrawImage(screenStartX + (x%screenWidth)*(uint16_t)pixelSize,screenStartY + ((y)%screenHeight)*(uint16_t)pixelSize, (uint16_t)pixelSize*width, (uint16_t)pixelSize*height, (uint8_t*)spriteBuffer);
+					RAMN_SPI_DrawImage(screenStartX + (x%screenWidth)*(uint16_t)pixelSize,screenStartY + ((y)%screenHeight)*(uint16_t)pixelSize, (uint16_t)pixelSize*width, (uint16_t)pixelSize*height, spriteBuffer);
 				}
 				PC += 2;
 
@@ -804,7 +804,7 @@ void RAMN_CHIP8_RedrawScreen()
 			}
 		}
 	}
-	RAMN_SPI_DrawImage(screenStartX, screenStartY, (uint16_t)(pixelSize)*screenWidth, (uint16_t)(pixelSize)*screenHeight, (uint8_t*)spriteBuffer);
+	RAMN_SPI_DrawImage(screenStartX, screenStartY, (uint16_t)(pixelSize)*screenWidth, (uint16_t)(pixelSize)*screenHeight, spriteBuffer);
 }
 
 #endif

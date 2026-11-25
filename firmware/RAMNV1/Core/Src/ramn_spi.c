@@ -217,7 +217,7 @@ void RAMN_SPI_DrawContour(uint16_t startx, uint16_t starty, uint16_t endx, uint1
 }
 
 // Image must be Little-Endian RGB565 format
-void RAMN_SPI_DrawImage(uint16_t x, uint16_t y, uint16_t w, uint16_t h, const uint8_t* image)
+void RAMN_SPI_DrawImage(uint16_t x, uint16_t y, uint16_t w, uint16_t h, const uint16_t* image)
 {
 	uint32_t byteLen = 2 * (uint32_t)w * (uint32_t)h;
 	uint32_t index = 0;
@@ -227,7 +227,7 @@ void RAMN_SPI_DrawImage(uint16_t x, uint16_t y, uint16_t w, uint16_t h, const ui
 	// DMA library only accepts a uint16_t size parameter, so we can only write with 16-bit blocks
 	while (index < byteLen)
 	{
-		SPI_WriteData_DMA(image+index,((byteLen-index) <= 0xFFFF) ? (uint16_t) (byteLen-index) : 0xFFFF);
+		SPI_WriteData_DMA((const uint8_t*)image + index,((byteLen-index) <= 0xFFFF) ? (uint16_t) (byteLen-index) : 0xFFFF);
 		index+= 0xFFFF;
 	}
 }

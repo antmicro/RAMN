@@ -83,7 +83,7 @@ static void RAMN_SCREENWARNING_DrawImage(const WarningImage_t* image)
 
 				if (blockY == WARNING_IMAGE_BLOCK_ROWS)
 				{
-					RAMN_SPI_DrawImage(0U, y, RAMN_WARNING_IMAGE_WIDTH, blockY, (const uint8_t*)warningImageBlock);
+					RAMN_SPI_DrawImage(0U, y, RAMN_WARNING_IMAGE_WIDTH, blockY, warningImageBlock);
 					y += blockY;
 					blockY = 0U;
 				}
@@ -93,7 +93,7 @@ static void RAMN_SCREENWARNING_DrawImage(const WarningImage_t* image)
 
 	if (blockY > 0U)
 	{
-		RAMN_SPI_DrawImage(0U, y, RAMN_WARNING_IMAGE_WIDTH, blockY, (const uint8_t*)warningImageBlock);
+		RAMN_SPI_DrawImage(0U, y, RAMN_WARNING_IMAGE_WIDTH, blockY, warningImageBlock);
 	}
 }
 
